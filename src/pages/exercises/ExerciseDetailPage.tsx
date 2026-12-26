@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { ExerciseDemo } from '@/components/workout/ExerciseDemo';
 import { Button, Card, Input } from '@/components/ui';
 import type { Exercise, ExerciseMuscle, MuscleGroup } from '@/types/entities';
 import type { ExerciseCategory, Equipment } from '@/types/enums';
@@ -73,6 +74,7 @@ export function ExerciseDetailPage() {
             <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>Edit</Button>
           </div>
 
+          <ExerciseDemo exerciseId={exercise.id} />
           <Card>
             <div className="space-y-2 text-sm">
               <InfoRow label="Category" value={exercise.category} />

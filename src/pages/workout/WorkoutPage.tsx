@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Button, Card, Input, Modal } from '@/components/ui';
 import type { TrainingBlock, WorkoutTemplate } from '@/types/entities';
 import type { WorkoutGoal } from '@/types/enums';
@@ -13,6 +13,7 @@ import {
   type WorkoutGroup,
 } from '@/db/repositories/programs';
 import { generateId } from '@/utils/ids';
+import { WorkoutPreview } from '@/components/workout/WorkoutPreview';
 import { useWorkoutStore } from '@/stores/workoutStore';
 
 const SPLIT_STORAGE_KEY = 'jammacus.workoutGroup';
@@ -111,8 +112,7 @@ export function WorkoutPage() {
   }
 
   if (activeWorkout) {
-    navigate(`/workout/active`);
-    return null;
+    return <Navigate to="/workout/active" replace />;
   }
 
   const templateById = new Map(templates.map(template => [template.id, template]));
@@ -199,8 +199,10 @@ export function WorkoutPage() {
                   className="text-left flex-1 min-w-0"
                   onClick={() => navigate(`/workout/template/${selectedTemplate.id}`)}
                 >
-                  <div className="font-medium truncate">{selectedTemplate.name}</div>
-                  <div className="text-sm text-zinc-400 capitalize">{selectedTemplate.goal}</div>
+                  <div className="font-semibold">{selectedTemplate.name}</div>
+                  <div className="text-sm text-zinc-400 capitalize">{selectedTemplate.goal}
+                    {selectedTemplate.estimatedDurationMinutes ? ' · ' + selectedTemplate.estimatedDurationMinutes + ' min' : ''}
+                  </div>
                   <div className="text-xs text-zinc-500 mt-0.5">
                     {selectedWorkoutGroup?.programId
                       ? selectedWorkoutGroup.label
@@ -211,6 +213,10 @@ export function WorkoutPage() {
                   Start
                 </Button>
               </div>
+              <div className="mt-3 border-t border-white/10">
+                <WorkoutPreview key={selectedTemplate.id} templateId={selectedTemplate.id} />
+              </div>
+              <Button variant="secondary" className="mt-2 w-full" onClick={() => navigate('/workout/template/' + selectedTemplate.id)}>Edit workout</Button>
             </Card>
           ) : (
             <Card>

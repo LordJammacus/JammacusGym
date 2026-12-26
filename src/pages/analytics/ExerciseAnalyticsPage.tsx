@@ -16,6 +16,7 @@ import {
 import { getSettings } from '@/db/database';
 import { formatVolume, formatWeight } from '@/utils/units';
 import {
+  formatSetScheme,
   TIME_PERIODS,
   chartColors,
   chartTooltipStyle,
@@ -26,7 +27,7 @@ import {
   deltaClass,
   setChartColors,
 } from './helpers';
-import { DeltaText, SessionDelta, TrendBadge, formatSetScheme } from './ProgressWidgets';
+import { DeltaText, SessionDelta, TrendBadge } from './ProgressWidgets';
 
 export function ExerciseAnalyticsPage() {
   const { id } = useParams<{ id: string }>();

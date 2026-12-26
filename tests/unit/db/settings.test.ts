@@ -36,7 +36,8 @@ describe('UserSettings', () => {
   });
 
   it('fills missing restTimerAdjustSeconds from defaults', async () => {
-    const { restTimerAdjustSeconds: _omitted, ...legacy } = DEFAULT_SETTINGS;
+    const legacy: Partial<typeof DEFAULT_SETTINGS> = { ...DEFAULT_SETTINGS };
+    delete legacy.restTimerAdjustSeconds;
     await db.userSettings.put(legacy as typeof DEFAULT_SETTINGS);
     const settings = await getSettings();
     expect(settings.restTimerAdjustSeconds).toBe(15);

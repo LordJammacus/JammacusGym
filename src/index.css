@@ -27,6 +27,18 @@
     font-size: 16px;
   }
 
+  :focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
   /* Prevent background flash on iOS when navigating */
   html, body, #root {
     background-color: #000;

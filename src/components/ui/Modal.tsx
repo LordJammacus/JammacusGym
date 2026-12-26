@@ -11,6 +11,8 @@ interface ModalProps {
 export function Modal({ open, onClose, title, children }: ModalProps) {
   const [visible, setVisible] = useState(false);
   const [animating, setAnimating] = useState(false);
+  const close = useRef(onClose);
+  close.current = onClose;
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,6 +33,31 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
     return () => { document.body.style.overflow = ''; };
   }, [open, visible]);
 
+  useEffect(() => {
+    if (!visible || !open) return;
+    const panel = panelRef.current;
+    const previous = document.activeElement;
+    if (!panel?.contains(previous)) panel?.focus({ preventScroll: true });
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); close.current(); }
+      if (e.key !== 'Tab' || !panel) return;
+      const buttons = Array.from(panel.querySelectorAll<HTMLElement>('button:enabled, input:enabled, textarea:enabled, select:enabled, a[href]'));
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (!first || !last) { e.preventDefault(); return; }
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
+  }, [visible, open]);
+
   if (!visible) return null;
 
   return createPortal(
@@ -49,7 +76,8 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
       />
       <div
         ref={panelRef}
-        className={`relative bg-surface-raised rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[min(85dvh,100%)] overflow-y-auto p-6 pb-safe-bottom
+        tabIndex={-1}
+        className={`relative bg-surface-raised rounded-t-2xl sm:rounded-2xl w-full sm:max-w-md max-h-[min(85dvh,100%)] overflow-y-auto p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] focus:outline-none
           transition-transform duration-200 ease-out
           ${animating ? 'translate-y-0 sm:scale-100' : 'translate-y-full sm:translate-y-0 sm:scale-95'}
           ${animating ? 'opacity-100' : 'sm:opacity-0'}

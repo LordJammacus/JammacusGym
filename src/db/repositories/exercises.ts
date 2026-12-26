@@ -2,12 +2,11 @@ import { db } from '../database';
 import type { Exercise, ExerciseMuscle, MuscleGroup } from '@/types/entities';
 
 export async function getAllExercises(): Promise<Exercise[]> {
-  return db.exercises.where('archivedAt').equals('').or('archivedAt').equals(null as unknown as string).toArray()
-    .then(() => db.exercises.filter(e => e.archivedAt === null).toArray());
+  return getActiveExercises();
 }
 
 export async function getActiveExercises(): Promise<Exercise[]> {
-  return db.exercises.filter(e => e.archivedAt === null).toArray();
+  return db.exercises.filter(e => e.archivedAt === null).sortBy('name');
 }
 
 export async function getExercise(id: string): Promise<Exercise | undefined> {
@@ -42,6 +41,7 @@ export async function getAllMuscleGroups(): Promise<MuscleGroup[]> {
 }
 
 export async function searchExercises(query: string): Promise<Exercise[]> {
-  const lower = query.toLowerCase();
-  return db.exercises.filter(e => e.archivedAt === null && e.name.toLowerCase().includes(lower)).toArray();
+  const normalise = (value: string) => value.toLowerCase().replace(/[\s-]/g, '');
+  const search = normalise(query);
+  return db.exercises.filter(e => e.archivedAt === null && normalise(e.name).includes(search)).sortBy('name');
 }

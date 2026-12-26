@@ -7,7 +7,8 @@ import * as instancesRepo from '@/db/repositories/instances';
 import * as workoutsRepo from '@/db/repositories/workouts';
 import * as prRepo from '@/db/repositories/personalRecords';
 import { detectPersonalRecords } from '@/engines/analytics/records';
-import { findResumeCursor } from '@/utils/workoutResume';
+import { db } from '@/db/database';
+import { findResumeCursor, plannedSetsDone } from '@/utils/workoutResume';
 
 export type ResumeWorkoutResult = 'ok' | 'already_active' | 'active_conflict' | 'not_found';
 
@@ -80,8 +81,10 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       startWorkout: async (instance, exerciseInstances, setTargets) => {
         const stored = { ...instance, sessionSetTargets: setTargets };
-        await instancesRepo.createWorkoutInstance(stored);
-        await instancesRepo.createExerciseInstances(exerciseInstances);
+        await db.transaction('rw', [db.workoutInstances, db.workoutExerciseInstances], async () => {
+          await instancesRepo.createWorkoutInstance(stored);
+          await instancesRepo.createExerciseInstances(exerciseInstances);
+        });
 
         const now = Date.now();
         set({
@@ -105,7 +108,8 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       completeSet: async (input) => {
         const state = get();
-        if (!state.instance) return;
+        if (!state.instance || !Number.isInteger(input.reps) || input.reps <= 0 ||
+            !Number.isFinite(input.weight) || input.weight < 0) return;
 
         const exerciseInstance = state.exerciseInstances[state.currentExerciseIndex];
         if (!exerciseInstance) return;
@@ -114,7 +118,9 @@ export const useWorkoutStore = create<WorkoutState>()(
           s => s.workoutExerciseInstanceId === exerciseInstance.id,
         );
         const targets = state.setTargets[state.currentExerciseIndex];
-        const currentTarget = targets?.[exerciseSets.length];
+        const index = plannedSetsDone(exerciseSets, targets ?? []);
+        const extraWarmup = input.setType === 'warmup' && targets?.[index]?.setType !== 'warmup';
+        const currentTarget = extraWarmup ? undefined : targets?.[index];
 
         const now = Date.now();
         const actualRestSeconds = state.lastSetCompletedAt
@@ -134,7 +140,7 @@ export const useWorkoutStore = create<WorkoutState>()(
           actualReps: input.reps,
           actualRir: input.rir,
           actualRestSeconds,
-          isAdditional: exerciseSets.length >= (targets?.length ?? 0),
+          isAdditional: !currentTarget,
           completedAt: new Date().toISOString(),
           notes: '',
         };
@@ -222,7 +228,8 @@ export const useWorkoutStore = create<WorkoutState>()(
         for (let i = 0; i < state.exerciseInstances.length; i++) {
           const ei = state.exerciseInstances[i]!;
           const targets = state.setTargets[i];
-          if (ei.templateExerciseId && targets && targets.length > 0) {
+          if (ei.templateExerciseId && !ei.originalExerciseId && targets && targets.length > 0 &&
+              state.completedSets.some(s => s.workoutExerciseInstanceId === ei.id && s.setType !== 'warmup' && s.actualReps > 0)) {
             const updated = targets.map(t => ({
               ...t,
               templateExerciseId: ei.templateExerciseId!,

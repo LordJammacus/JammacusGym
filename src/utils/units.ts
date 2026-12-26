@@ -1,7 +1,7 @@
 import type { WeightUnit } from '@/types/enums';
 
 export function formatWeight(value: number, units: WeightUnit): string {
-  const rounded = Number.isInteger(value) ? value.toString() : value.toFixed(1).replace(/\.0$/, '');
+  const rounded = Number(value.toFixed(2));
   return `${rounded}${units}`;
 }
 

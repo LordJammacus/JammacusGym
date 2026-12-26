@@ -7,7 +7,7 @@ import type { DateRange } from '@/types/analytics';
  * be passed into analytics, progression, or recommendation engines.
  */
 export async function getCompletedInstances(dateRange?: DateRange): Promise<WorkoutInstance[]> {
-  let query = db.workoutInstances.where('status').equals('completed');
+  const query = db.workoutInstances.where('status').equals('completed');
   if (dateRange) {
     const all = await query.toArray();
     return all.filter(i => i.startedAt >= dateRange.start && i.startedAt <= dateRange.end)

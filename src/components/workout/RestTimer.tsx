@@ -33,7 +33,7 @@ export function RestTimer({
     };
 
     tick();
-    const timer = setInterval(tick, 100);
+    const timer = setInterval(tick, 250);
     return () => clearInterval(timer);
   }, [startedAt, targetSeconds]);
 
@@ -47,58 +47,26 @@ export function RestTimer({
     : 1;
 
   return (
-    <div className={`rounded-xl p-4 text-center transition-colors ${
-      isOvertime ? 'bg-green-900/30 border border-green-500/30' : 'bg-surface-overlay border border-white/10'
-    }`}>
-      <p className="text-xs text-zinc-400 mb-1">
-        {isOvertime ? 'Rest complete' : 'Rest timer'}
-      </p>
-      <p className={`text-3xl font-mono font-bold ${isOvertime ? 'text-green-400' : 'text-white'}`}>
-        {isOvertime && '+'}{minutes}:{secs.toString().padStart(2, '0')}
-      </p>
-
-      {!isOvertime && (
-        <div className="mt-2 h-1 bg-surface rounded-full overflow-hidden">
-          <div
-            className="h-full bg-brand transition-all duration-200"
-            style={{ width: `${progress * 100}%` }}
-          />
+    <div className="mb-2">
+      <div className="flex items-center justify-between gap-1">
+        <div className={isOvertime ? 'text-emerald-400' : 'text-white'}>
+          <p className="text-xs">{isOvertime ? 'Ready' : 'Rest'}</p>
+          <p className="text-xl font-bold tabular-nums">{isOvertime && '+'}{minutes}:{secs.toString().padStart(2, '0')}</p>
         </div>
-      )}
-
-      {onAdjust && (
-        <div className="mt-3 flex items-center justify-center gap-3">
-          <button
-            type="button"
-            aria-label={`Subtract ${adjustSeconds} seconds`}
-            onClick={() => {
-              prepareRestAlerts();
-              onAdjust(-adjustSeconds);
-            }}
-            className="min-w-[44px] h-11 px-3 rounded-full bg-surface flex items-center justify-center text-sm font-bold active:bg-surface-overlay"
-          >
-            −{adjustSeconds}s
+        {onAdjust && [-adjustSeconds, adjustSeconds].map(delta => (
+          <button key={delta} aria-label={`${delta > 0 ? 'Add' : 'Subtract'} ${adjustSeconds} seconds`}
+            onClick={() => { prepareRestAlerts(); onAdjust(delta); }}
+            className="min-w-11 h-11 px-2 rounded-lg bg-surface-overlay text-sm">
+            {delta > 0 ? '+' : ''}{delta}s
           </button>
-          <button
-            type="button"
-            aria-label={`Add ${adjustSeconds} seconds`}
-            onClick={() => {
-              prepareRestAlerts();
-              onAdjust(adjustSeconds);
-            }}
-            className="min-w-[44px] h-11 px-3 rounded-full bg-surface flex items-center justify-center text-sm font-bold active:bg-surface-overlay"
-          >
-            +{adjustSeconds}s
-          </button>
-        </div>
-      )}
-
-      <button
-        onClick={onDismiss}
-        className="mt-3 text-sm text-zinc-400 hover:text-white transition-colors"
-      >
-        {isOvertime ? 'Dismiss' : 'Skip rest'}
-      </button>
+        ))}
+        <button className="min-h-11 px-2 text-sm text-brand-light" onClick={onDismiss}>
+          {isOvertime ? 'Dismiss' : 'Skip rest'}
+        </button>
+      </div>
+      <div className="mt-1 h-1 bg-white/10 rounded-full overflow-hidden">
+        <div className={`h-full transition-all ${isOvertime ? 'bg-emerald-400' : 'bg-brand'}`} style={{ width: progress * 100 + '%' }} />
+      </div>
     </div>
   );
 }

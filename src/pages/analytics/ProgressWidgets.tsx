@@ -1,7 +1,6 @@
-import type { ExerciseProgressSummary, MetricDelta, SessionSetSnapshot } from '@/types/analytics';
+import type { ExerciseProgressSummary, MetricDelta } from '@/types/analytics';
 import type { WeightUnit } from '@/types/enums';
-import { formatWeight } from '@/utils/units';
-import { deltaClass, formatDelta, trendClass, trendLabel } from './helpers';
+import { formatSetScheme, deltaClass, formatDelta, trendClass, trendLabel } from './helpers';
 
 export function Sparkline({ values, className = '' }: { values: number[]; className?: string }) {
   if (values.length < 2) return null;
@@ -37,23 +36,6 @@ export function DeltaText({ value, suffix = '' }: { value: number; suffix?: stri
       {formatDelta(value, suffix)}
     </span>
   );
-}
-
-export function formatSetScheme(
-  point: { weight: number; reps: number; sets: SessionSetSnapshot[] },
-  units: WeightUnit,
-): string {
-  if (point.sets.length === 0) {
-    return `${formatWeight(point.weight, units)} × ${point.reps}`;
-  }
-
-  const firstWeight = point.sets[0]!.weight;
-  const sameWeight = point.sets.every(s => s.weight === firstWeight);
-  if (sameWeight) {
-    return `${formatWeight(firstWeight, units)} × ${point.sets.map(s => s.reps).join('/')}`;
-  }
-
-  return point.sets.map(s => `${formatWeight(s.weight, units)}×${s.reps}`).join(', ');
 }
 
 export function SessionDelta({ delta, units }: { delta: MetricDelta; units: WeightUnit }) {
@@ -117,14 +99,4 @@ export function ExerciseProgressRow({
       </div>
     </button>
   );
-}
-
-export function formatMetricDelta(delta: MetricDelta, units: WeightUnit): string {
-  const parts: string[] = [];
-  if (delta.weight !== 0) parts.push(formatDelta(delta.weight, units));
-  if (delta.totalReps !== 0) parts.push(formatDelta(delta.totalReps, ' reps'));
-  else if (delta.reps !== 0) parts.push(formatDelta(delta.reps, ' best'));
-  if (parts.length === 0 && delta.volumeLoad !== 0) return formatDelta(delta.volumeLoad, ` ${units}`);
-  if (parts.length === 0) return formatDelta(delta.estimated1RM, ` ${units} e1RM`);
-  return parts.join('  ');
 }

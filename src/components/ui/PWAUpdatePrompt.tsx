@@ -2,16 +2,31 @@ import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
 export function PWAUpdatePrompt() {
+  const [worker, setWorker] = useState<ServiceWorkerRegistration>();
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_swUrl, registration) {
-      if (registration) {
-        setInterval(() => { registration.update(); }, 60 * 60 * 1000);
-      }
+      setWorker(registration);
     },
   });
+
+  useEffect(() => {
+    if (!worker) return;
+    const check = () => {
+      if (!navigator.onLine || document.visibilityState === 'hidden' || worker.installing) return;
+      worker.update().catch(() => { /* Retry on the next connection. */ });
+    };
+    const timer = window.setInterval(check, 60 * 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('online', check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('online', check);
+    };
+  }, [worker]);
 
   const [dismissed, setDismissed] = useState(false);
 

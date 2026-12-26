@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Card } from '@/components/ui';
 import * as instancesRepo from '@/db/repositories/instances';
 import { countRemainingPlannedSets, getResumeCta, historyStatusLabel } from '@/utils/workoutResume';
-import { ResumeConflictModal, useResumeWorkout } from '@/hooks/useResumeWorkout';
+import { ResumeConflictModal } from '@/components/workout/ResumeConflictModal';
+import { useResumeWorkout } from '@/hooks/useResumeWorkout';
 import type { WorkoutInstance } from '@/types/entities';
 
 interface WorkoutSummary {
   instance: WorkoutInstance;
   exerciseCount: number;
   setCount: number;
+  repCount: number;
   remainingSets: number;
 }
 
@@ -21,16 +23,15 @@ export function HistoryPage() {
 
   useEffect(() => {
     const load = async () => {
-      const instances = await instancesRepo.getHistoryWorkouts();
+      const sessions = await instancesRepo.getHistorySessions();
       const summaries: WorkoutSummary[] = [];
 
-      for (const inst of instances) {
-        const exercises = await instancesRepo.getExerciseInstances(inst.id);
-        const sets = await instancesRepo.getAllCompletedSetsForWorkout(inst.id);
+      for (const { instance: inst, exercises, sets } of sessions) {
         const targets = await instancesRepo.resolveSessionSetTargets(inst, exercises);
         summaries.push({
           instance: inst,
-          exerciseCount: exercises.length,
+          exerciseCount: new Set(sets.map(s => s.workoutExerciseInstanceId)).size,
+          repCount: sets.reduce((total, s) => total + s.actualReps, 0),
           setCount: sets.length,
           remainingSets: countRemainingPlannedSets(exercises, sets, targets),
         });
@@ -63,11 +64,11 @@ export function HistoryPage() {
 
       {workouts.length === 0 ? (
         <Card>
-          <p className="text-zinc-400">No workouts logged yet. Complete a workout to see it here.</p>
+          <p className="text-zinc-400">Log your first rep to see a workout here.</p>
         </Card>
       ) : (
         <div className="space-y-2">
-          {workouts.map(({ instance, exerciseCount, setCount, remainingSets }) => {
+          {workouts.map(({ instance, exerciseCount, setCount, repCount, remainingSets }) => {
             const status = historyStatusLabel(instance.status, remainingSets);
             const cta = getResumeCta(instance.status, remainingSets);
             return (
@@ -76,18 +77,14 @@ export function HistoryPage() {
                   onClick={() => navigate(`/history/${instance.id}`)}
                   className="w-full text-left"
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold">{instance.templateName}</h3>
-                      <p className="text-sm text-zinc-400">{formatDate(instance.startedAt)}</p>
-                    </div>
-                    <div className="text-right text-sm">
-                      <p className="text-zinc-300">{formatDuration(instance.durationSeconds)}</p>
-                      <p className="text-zinc-400">
-                        {exerciseCount} exercise{exerciseCount !== 1 ? 's' : ''} · {setCount} set{setCount !== 1 ? 's' : ''}
-                      </p>
-                    </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-semibold break-words min-w-0">{instance.templateName}</h3>
+                    <span className="text-sm text-zinc-300 shrink-0">{formatDuration(instance.durationSeconds)}</span>
                   </div>
+                  <p className="text-sm text-zinc-400">{formatDate(instance.startedAt)}</p>
+                  <p className="text-sm text-zinc-300 mt-2">
+                    {exerciseCount} exercise{exerciseCount !== 1 ? 's' : ''} · {setCount} set{setCount !== 1 ? 's' : ''} · {repCount} rep{repCount !== 1 ? 's' : ''}
+                  </p>
                   {status && (
                     <span className={`text-xs mt-1 inline-block ${status.className}`}>{status.text}</span>
                   )}

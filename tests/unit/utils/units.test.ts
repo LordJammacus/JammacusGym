@@ -5,6 +5,7 @@ describe('units helpers', () => {
   it('formats weight with the selected unit', () => {
     expect(formatWeight(135, 'lb')).toBe('135lb');
     expect(formatWeight(60.5, 'kg')).toBe('60.5kg');
+    expect(formatWeight(31.75, 'kg')).toBe('31.75kg');
   });
 
   it('formats volume without forcing kg', () => {

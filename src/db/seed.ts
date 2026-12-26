@@ -1,6 +1,7 @@
 import { db } from './database';
 import { MUSCLE_GROUPS } from '@/constants/muscles';
 import { EXERCISES } from '@/constants/exercises';
+import { buildHomeProgram, HOME_PROGRAM_ID } from '@/constants/homeProgram';
 import { STARTER_PROGRAM_ID, buildStarterProgramData } from '@/constants/starterProgram';
 import {
   UPPER_SPECIALISATION_PROGRAM_ID,
@@ -22,8 +23,24 @@ export async function seedDatabase(): Promise<void> {
   await seedStarterProgram();
   await seedUpperSpecialisationProgram();
   await seedCommercialGymProgram();
+  await seedHomeProgram();
   await patchStarterPushShoulderPress();
   await patchStarterPushDipsToKickbacks();
+}
+
+export async function seedHomeProgram(): Promise<void> {
+  await db.transaction('rw', [
+    db.programs, db.trainingBlocks, db.blockWorkouts, db.workoutTemplates, db.templateExercises, db.setTargets,
+  ], async () => {
+    if (await db.programs.get(HOME_PROGRAM_ID)) return;
+    const data = buildHomeProgram();
+    await db.programs.add(data.program);
+    await db.trainingBlocks.add(data.block);
+    await db.blockWorkouts.bulkAdd(data.blockWorkouts);
+    await db.workoutTemplates.bulkAdd(data.templates);
+    await db.templateExercises.bulkAdd(data.templateExercises);
+    await db.setTargets.bulkAdd(data.setTargets);
+  });
 }
 
 async function seedCatalog(): Promise<void> {

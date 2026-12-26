@@ -18,7 +18,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     localStorage.setItem('jammacus-onboarded', 'true');
     haptic('success');
     onComplete();
-    navigate('/workout');
+    navigate('/');
   };
 
   if (step === 'welcome') {

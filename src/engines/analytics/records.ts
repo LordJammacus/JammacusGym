@@ -31,7 +31,7 @@ export function detectPersonalRecords(
 
   const exerciseSets = new Map<string, CompletedSet[]>();
   for (const set of newSets) {
-    if (set.setType === 'warmup') continue;
+    if (set.setType === 'warmup' || !(set.actualReps > 0)) continue;
     const exerciseId = eiMap.get(set.workoutExerciseInstanceId);
     if (!exerciseId) continue;
     const existing = exerciseSets.get(exerciseId) ?? [];
@@ -45,7 +45,7 @@ export function detectPersonalRecords(
     for (const set of sets) {
       // Weight PR
       const weightPR = currentRecords.get('weight');
-      if (!weightPR || set.actualWeight > weightPR.value) {
+      if (set.actualWeight > 0 && (!weightPR || set.actualWeight > weightPR.value)) {
         const pr = makePR(exerciseId, 'weight', set.actualWeight, set, workoutInstanceId, now);
         newRecords.push(pr);
         currentRecords.set('weight', pr);

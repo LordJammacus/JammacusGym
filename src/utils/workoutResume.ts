@@ -1,6 +1,16 @@
 import type { CompletedSet, SetTarget, WorkoutExerciseInstance } from '@/types/entities';
 import type { WorkoutStatus } from '@/types/enums';
 
+/** An extra warm-up should not use up a planned working set. */
+export function plannedSetsDone(sets: CompletedSet[], targets: SetTarget[]) {
+  let done = 0;
+  for (const set of sets) {
+    if (set.actualReps <= 0 || (set.setType === 'warmup' && targets[done]?.setType !== 'warmup')) continue;
+    done++;
+  }
+  return done;
+}
+
 export function countRemainingPlannedSets(
   exerciseInstances: WorkoutExerciseInstance[],
   completedSets: CompletedSet[],
@@ -10,7 +20,7 @@ export function countRemainingPlannedSets(
   for (let i = 0; i < exerciseInstances.length; i++) {
     const ei = exerciseInstances[i]!;
     const planned = setTargets[i]?.length ?? 0;
-    const done = completedSets.filter(s => s.workoutExerciseInstanceId === ei.id).length;
+    const done = plannedSetsDone(completedSets.filter(s => s.workoutExerciseInstanceId === ei.id), setTargets[i] ?? []);
     remaining += Math.max(0, planned - done);
   }
   return remaining;
@@ -24,7 +34,7 @@ export function findResumeCursor(
   for (let i = 0; i < exerciseInstances.length; i++) {
     const ei = exerciseInstances[i]!;
     const planned = setTargets[i]?.length ?? 0;
-    const done = completedSets.filter(s => s.workoutExerciseInstanceId === ei.id).length;
+    const done = plannedSetsDone(completedSets.filter(s => s.workoutExerciseInstanceId === ei.id), setTargets[i] ?? []);
     if (done < planned) {
       return { exerciseIndex: i, setIndex: done };
     }

@@ -46,6 +46,12 @@ export async function setActiveProgram(id: string): Promise<void> {
     }
     await db.programs.update(id, { isActive: true, updatedAt: now });
   });
+  try {
+    sessionStorage.removeItem('jammacus.workoutGroup');
+    sessionStorage.removeItem('jammacus.workoutTemplate');
+  } catch {
+    // Private browsing may disable session storage.
+  }
 }
 
 // --- Training Blocks ---

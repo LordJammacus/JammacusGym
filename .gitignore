@@ -1,6 +1,9 @@
 node_modules
 dist
 dev-dist
+public/demos/
+playwright-report/
+test-results/
 *.local
 .env
 .env.*

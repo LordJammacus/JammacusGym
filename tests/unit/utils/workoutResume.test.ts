@@ -61,6 +61,15 @@ const targets = [
 ];
 
 describe('countRemainingPlannedSets', () => {
+  it('does not consume a planned working set for an extra warm-up or a zero-rep entry', () => {
+    const sets: CompletedSet[] = [
+      { ...set('s1', 'a', 0), setType: 'warmup' },
+      { ...set('s2', 'a', 1), actualReps: 0 },
+    ];
+    expect(countRemainingPlannedSets(exercises, sets, targets)).toBe(5);
+    expect(findResumeCursor(exercises, sets, targets).setIndex).toBe(0);
+  });
+
   it('counts unlogged planned sets across exercises', () => {
     const sets = [set('s1', 'a', 0), set('s2', 'a', 1)];
     expect(countRemainingPlannedSets(exercises, sets, targets)).toBe(3);

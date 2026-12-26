@@ -20,11 +20,42 @@ export async function getInProgressWorkout(): Promise<WorkoutInstance | undefine
   return db.workoutInstances.where('status').equals('in_progress').first();
 }
 
+/** Group once so History doesn't have to query each session separately. */
+export async function getHistorySessions() {
+  const [instances, exercises, sets] = await db.transaction(
+    'r', [db.workoutInstances, db.workoutExerciseInstances, db.completedSets],
+    () => Promise.all([
+      db.workoutInstances.orderBy('startedAt').reverse().toArray(),
+      db.workoutExerciseInstances.orderBy('orderIndex').toArray(),
+      db.completedSets.filter(set => set.actualReps > 0).toArray(),
+    ]),
+  );
+  const byWorkout = new Map<string, WorkoutExerciseInstance[]>();
+  const workoutIds = new Map<string, string>();
+  for (const exercise of exercises) {
+    workoutIds.set(exercise.id, exercise.workoutInstanceId);
+    const group = byWorkout.get(exercise.workoutInstanceId) ?? [];
+    group.push(exercise);
+    byWorkout.set(exercise.workoutInstanceId, group);
+  }
+  const logged = new Map<string, CompletedSet[]>();
+  for (const set of sets) {
+    const id = workoutIds.get(set.workoutExerciseInstanceId);
+    if (!id) continue;
+    const group = logged.get(id) ?? [];
+    group.push(set);
+    logged.set(id, group);
+  }
+  const visible = instances.filter(i => logged.has(i.id));
+  const unfinished = visible.filter(i => i.status === 'in_progress' || i.status === 'paused');
+  const finished = visible.filter(i => i.status === 'completed' || i.status === 'abandoned');
+  return [...unfinished, ...finished].map(instance => ({
+    instance, exercises: byWorkout.get(instance.id)!, sets: logged.get(instance.id)!,
+  }));
+}
+
 export async function getHistoryWorkouts(): Promise<WorkoutInstance[]> {
-  const all = await db.workoutInstances.orderBy('startedAt').reverse().toArray();
-  const unfinished = all.filter(i => i.status === 'in_progress' || i.status === 'paused');
-  const finished = all.filter(i => i.status === 'completed' || i.status === 'abandoned');
-  return [...unfinished, ...finished];
+  return (await getHistorySessions()).map(session => session.instance);
 }
 
 export async function resolveSessionSetTargets(
@@ -152,7 +183,7 @@ export async function reorderExerciseInstances(
   }
 
   const existing = await getExerciseInstances(workoutInstanceId);
-  if (existing.length !== orderedIds.length) {
+  if (existing.length !== orderedIds.length || new Set(orderedIds).size !== orderedIds.length) {
     throw new Error('Exercise order must include every exercise');
   }
 
@@ -275,45 +306,25 @@ export async function reindexCompletedSets(
   });
 }
 
-/**
- * Returns the last N completed sessions' working sets for a given exercise,
- * identified by templateExerciseId. Most recent session first.
- */
+/** Match the movement actually performed. A substitution shares the original template slot. */
 export async function getExerciseHistory(
   exerciseId: string,
-  templateExerciseId: string,
   sessionCount: number,
+  include: (instance: WorkoutInstance) => boolean = () => true,
 ): Promise<CompletedSet[][]> {
-  const allInstances = await db.workoutInstances
-    .where('status')
-    .equals('completed')
-    .reverse()
-    .sortBy('startedAt');
+  const exercises = await db.workoutExerciseInstances.where('exerciseId').equals(exerciseId).toArray();
+  if (!exercises.length) return [];
+  const byWorkout = new Map(exercises.map(e => [e.workoutInstanceId, e.id]));
+  const instances = await db.workoutInstances.bulkGet([...byWorkout.keys()]);
+  const completed = instances.filter((i): i is WorkoutInstance => !!i && i.status === 'completed' && include(i))
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 
   const sessions: CompletedSet[][] = [];
-
-  for (const instance of allInstances) {
+  for (const instance of completed) {
     if (sessions.length >= sessionCount) break;
-
-    const exerciseInsts = await db.workoutExerciseInstances
-      .where('workoutInstanceId')
-      .equals(instance.id)
-      .filter(ei => ei.exerciseId === exerciseId || ei.templateExerciseId === templateExerciseId)
-      .toArray();
-
-    for (const ei of exerciseInsts) {
-      const sets = await db.completedSets
-        .where('workoutExerciseInstanceId')
-        .equals(ei.id)
-        .filter(s => s.setType === 'working' || s.setType === 'backoff')
-        .sortBy('orderIndex');
-
-      if (sets.length > 0) {
-        sessions.push(sets);
-        break;
-      }
-    }
+    const sets = (await getCompletedSets(byWorkout.get(instance.id)!))
+      .filter(s => s.actualReps > 0 && (s.setType === 'working' || s.setType === 'backoff'));
+    if (sets.length) sessions.push(sets);
   }
-
   return sessions;
 }

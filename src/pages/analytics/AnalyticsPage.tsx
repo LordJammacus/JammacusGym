@@ -22,6 +22,7 @@ import {
 import { getSettings } from '@/db/database';
 import { formatVolume } from '@/utils/units';
 import {
+  formatMetricDelta, formatSetScheme,
   TIME_PERIODS,
   chartColors,
   chartTooltipStyle,
@@ -29,7 +30,7 @@ import {
   formatChartDate,
   formatDisplayDate,
 } from './helpers';
-import { ExerciseProgressRow, SessionDelta, formatMetricDelta, formatSetScheme } from './ProgressWidgets';
+import { ExerciseProgressRow, SessionDelta } from './ProgressWidgets';
 
 type AnalyticsTab = 'progress' | 'volume';
 

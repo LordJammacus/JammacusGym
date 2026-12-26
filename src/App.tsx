@@ -22,7 +22,7 @@ export function App() {
 
   return (
     <ErrorBoundary>
-      <BrowserRouter basename="/JammacusGym">
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <OfflineIndicator />
         <PWAUpdatePrompt />
         {showOnboarding ? (
